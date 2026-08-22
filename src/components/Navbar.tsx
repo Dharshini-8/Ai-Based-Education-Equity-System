@@ -32,7 +32,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
         <Link href="/internships" className="edu-navbar__link">
           Internships
         </Link>
-        <Link href="/scholarships" className="edu-navbar__link">
+        <Link href="/scholarship-finder" className="edu-navbar__link">
           Scholarships
         </Link>
         <div className="relative">
@@ -79,7 +79,7 @@ export default function Navbar({ className = '' }: NavbarProps) {
         <Link href="/internships" className="edu-navbar__mobile-link" onClick={toggleMenu}>
           Internships
         </Link>
-        <Link href="/scholarships" className="edu-navbar__mobile-link" onClick={toggleMenu}>
+        <Link href="/scholarship-finder" className="edu-navbar__mobile-link" onClick={toggleMenu}>
           Scholarships
         </Link>
         <Link href="/auth/login" className="edu-navbar__mobile-link" onClick={toggleMenu}>
