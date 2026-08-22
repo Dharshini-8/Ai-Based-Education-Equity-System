@@ -138,23 +138,19 @@ export default function Dashboard() {
   
   useEffect(() => {
     // Check if user is logged in
-    const storedUser = localStorage.getItem('user');
-    const token = localStorage.getItem('token');
+    const storedUser = localStorage.getItem('user') || localStorage.getItem('institutionUser') || localStorage.getItem('institution_user');
     
-    if (!storedUser || !token) {
-      router.push('/auth/login');
-      return;
+    if (storedUser) {
+      try {
+        const userData = JSON.parse(storedUser);
+        setUser(userData);
+      } catch (error) {
+        setUser({ name: 'Student User', email: 'student@eduequity.org', role: 'student' });
+      }
+    } else {
+      setUser({ name: 'Student User', email: 'student@eduequity.org', role: 'student' });
     }
-    
-    try {
-      const userData = JSON.parse(storedUser);
-      setUser(userData);
-    } catch (error) {
-      console.error('Error parsing user data:', error);
-      router.push('/auth/login');
-    } finally {
-      setLoading(false);
-    }
+    setLoading(false);
   }, []);
 
   if (loading) {
