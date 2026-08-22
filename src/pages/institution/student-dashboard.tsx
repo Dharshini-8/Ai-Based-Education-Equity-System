@@ -9,8 +9,7 @@ const useAuth = () => {
   const [loading, setLoading] = useState(true);
   
   useEffect(() => {
-    // Simulate fetching user data from localStorage
-    const userData = localStorage.getItem('institutionUser');
+    const userData = localStorage.getItem('user') || localStorage.getItem('institutionUser') || localStorage.getItem('institution_user');
     if (userData) {
       setUser(JSON.parse(userData));
     }
@@ -204,7 +203,7 @@ const StudentDashboard = () => {
                 alt="User avatar"
               />
               <span className="ml-2 text-sm font-medium text-gray-700 truncate">
-                {user.name || 'Student User'}
+                {user.name || 'Student User'} {user.email ? `(${user.email})` : ''}
               </span>
             </div>
             
