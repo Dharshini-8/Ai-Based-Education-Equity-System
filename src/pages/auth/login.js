@@ -20,7 +20,7 @@ const loginStyles = {
     borderRadius: '20px',
     padding: '2.5rem',
     width: '100%',
-    maxWidth: '400px',
+    maxWidth: '420px',
     boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
     position: 'relative',
     zIndex: 1
@@ -37,7 +37,7 @@ const loginStyles = {
   form: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '1.5rem'
+    gap: '1.25rem'
   },
   inputGroup: {
     display: 'flex',
@@ -128,7 +128,7 @@ export default function Login() {
   const [isSignup, setIsSignup] = useState(false);
 
   useEffect(() => {
-    if (role) {
+    if (role === 'teacher' || role === 'student') {
       setSelectedRole(role);
     }
   }, [role]);
@@ -148,8 +148,8 @@ export default function Login() {
     setFocusedInput(null);
   };
 
-  const handleRoleToggle = (role) => {
-    setSelectedRole(role);
+  const handleRoleToggle = (r) => {
+    setSelectedRole(r);
     setError('');
     setSuccess('');
   };
@@ -161,13 +161,11 @@ export default function Login() {
     setSuccess('');
     try {
       if (isSignup) {
-        // Validate fields
         if (!formData.name || !formData.email || !formData.password || !selectedRole) {
           setError('All fields are required.');
           setLoading(false);
           return;
         }
-        // Sign Up logic
         const response = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -182,34 +180,37 @@ export default function Login() {
         if (response.ok) {
           setSuccess('Registration successful! Please log in.');
           setIsSignup(false);
-          setFormData({ email: '', password: '', name: '' });
-          setSelectedRole('student');
         } else {
           setError(data.message || 'Registration failed');
         }
       } else {
-        // Login logic
         const response = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...formData, role: selectedRole })
+          body: JSON.stringify({
+            email: formData.email,
+            password: formData.password,
+            name: formData.name,
+            role: selectedRole
+          })
         });
         const data = await response.json();
-        if (response.ok) {
+        if (response.ok && data.user) {
           localStorage.setItem('user', JSON.stringify(data.user));
+          localStorage.setItem('institutionUser', JSON.stringify(data.user));
+          localStorage.setItem('institution_user', JSON.stringify(data.user));
           localStorage.setItem('token', data.token);
+
           if (selectedRole === 'student') {
-            router.push('/institution/student-dashboard');
-          } else if (selectedRole === 'teacher') {
-            router.push('/institution/teacher-dashboard');
+            router.push('/dashboard/student');
           } else {
-            router.push('/dashboard');
+            router.push('/dashboard/teacher');
           }
         } else {
           setError(data.message || 'Invalid credentials');
         }
       }
-    } catch (error) {
+    } catch (err) {
       setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
@@ -219,70 +220,72 @@ export default function Login() {
   return (
     <div style={loginStyles.container}>
       <Head>
-        <title>{isSignup ? 'Sign Up' : 'Login'} - EduEquity AI</title>
+        <title>{`${isSignup ? 'Sign Up' : 'Login'} - EduEquity AI`}</title>
         <meta name="description" content="Login or sign up to your EduEquity AI account" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
       </Head>
+
       <div style={loginStyles.card}>
-        <h1 style={loginStyles.title}>{isSignup ? 'Sign Up' : 'Welcome Back'}</h1>
+        <h1 style={loginStyles.title}>{isSignup ? 'Create Account' : 'Welcome Back'}</h1>
+
         <div style={loginStyles.roleSelector}>
           <button
             type="button"
             style={{
               ...loginStyles.roleButton,
-              ...(selectedRole === 'student' ? loginStyles.roleButtonActive : {}),
-              backgroundColor: selectedRole === 'student' ? '#2563eb' : 'white',
+              backgroundColor: selectedRole === 'student' ? '#4361ee' : 'white',
               color: selectedRole === 'student' ? 'white' : '#374151',
-              borderColor: selectedRole === 'student' ? '#2563eb' : 'var(--gray-200)'
+              borderColor: selectedRole === 'student' ? '#4361ee' : 'var(--gray-200)'
             }}
             onClick={() => handleRoleToggle('student')}
           >
-            Student
+            🎓 Student
           </button>
           <button
             type="button"
             style={{
               ...loginStyles.roleButton,
-              ...(selectedRole === 'teacher' ? loginStyles.roleButtonActive : {}),
-              backgroundColor: selectedRole === 'teacher' ? '#2563eb' : 'white',
+              backgroundColor: selectedRole === 'teacher' ? '#4361ee' : 'white',
               color: selectedRole === 'teacher' ? 'white' : '#374151',
-              borderColor: selectedRole === 'teacher' ? '#2563eb' : 'var(--gray-200)'
+              borderColor: selectedRole === 'teacher' ? '#4361ee' : 'var(--gray-200)'
             }}
             onClick={() => handleRoleToggle('teacher')}
           >
-            Teacher
+            👨‍🏫 Teacher
           </button>
         </div>
+
         <form onSubmit={handleSubmit} style={loginStyles.form}>
-          {isSignup && (
-            <div style={loginStyles.inputGroup}>
-              <label htmlFor="name" style={loginStyles.label}>
-                Name
-              </label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                onFocus={() => handleInputFocus('name')}
-                onBlur={handleInputBlur}
-                style={{
-                  ...loginStyles.input,
-                  ...(focusedInput === 'name' ? loginStyles.inputFocus : {})
-                }}
-                required
-              />
-            </div>
-          )}
+          <div style={loginStyles.inputGroup}>
+            <label htmlFor="name" style={loginStyles.label}>
+              Your Full Name {isSignup ? '*' : '(Optional)'}
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder={selectedRole === 'teacher' ? 'e.g. Dr. Priya Sharma' : 'e.g. Aarav Patel'}
+              value={formData.name}
+              onChange={handleInputChange}
+              onFocus={() => handleInputFocus('name')}
+              onBlur={handleInputBlur}
+              style={{
+                ...loginStyles.input,
+                ...(focusedInput === 'name' ? loginStyles.inputFocus : {})
+              }}
+              required={isSignup}
+            />
+          </div>
+
           <div style={loginStyles.inputGroup}>
             <label htmlFor="email" style={loginStyles.label}>
-              Email Address
+              Email Address *
             </label>
             <input
               type="email"
               id="email"
               name="email"
+              placeholder={selectedRole === 'teacher' ? 'teacher@school.edu' : 'student@school.edu'}
               value={formData.email}
               onChange={handleInputChange}
               onFocus={() => handleInputFocus('email')}
@@ -294,14 +297,16 @@ export default function Login() {
               required
             />
           </div>
+
           <div style={loginStyles.inputGroup}>
             <label htmlFor="password" style={loginStyles.label}>
-              Password
+              Password *
             </label>
             <input
               type="password"
               id="password"
               name="password"
+              placeholder="••••••••"
               value={formData.password}
               onChange={handleInputChange}
               onFocus={() => handleInputFocus('password')}
@@ -313,45 +318,36 @@ export default function Login() {
               required
             />
           </div>
+
           {error && <div style={loginStyles.error}>{error}</div>}
           {success && <div style={loginStyles.successMessage}>{success}</div>}
+
           <button
             type="submit"
             style={{
               ...loginStyles.button,
               ...(loading ? loginStyles.loading : {}),
-              ...(focusedInput ? loginStyles.buttonHover : {})
             }}
             disabled={loading}
           >
-            {loading ? (isSignup ? 'Signing up...' : 'Logging in...') : (isSignup ? 'Sign Up' : 'Login')}
+            {loading ? (isSignup ? 'Signing up...' : 'Logging in...') : (isSignup ? 'Sign Up' : `Login as ${selectedRole === 'teacher' ? 'Teacher' : 'Student'}`)}
           </button>
         </form>
-        <button
-          type="button"
-          style={{
-            ...loginStyles.button,
-            marginTop: '1rem',
-            backgroundColor: '#4F46E5',
-          }}
-          onClick={() => router.push('/institution')}
-        >
-          University Module
-        </button>
-        <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+
+        <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.9rem', color: '#666' }}>
           {isSignup ? (
             <>
               <span>Already have an account? </span>
-              <a style={{ color: '#4F46E5', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => setIsSignup(false)}>Login</a>
+              <a style={{ color: '#4361ee', fontWeight: 600, cursor: 'pointer' }} onClick={() => setIsSignup(false)}>Login</a>
             </>
           ) : (
             <>
               <span>Don't have an account? </span>
-              <a style={{ color: '#4F46E5', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => setIsSignup(true)}>Sign Up</a>
+              <a style={{ color: '#4361ee', fontWeight: 600, cursor: 'pointer' }} onClick={() => setIsSignup(true)}>Sign Up</a>
             </>
           )}
         </div>
       </div>
     </div>
   );
-} 
+}
