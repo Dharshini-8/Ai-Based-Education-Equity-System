@@ -11,9 +11,6 @@ type ResponseData = {
   message: ChatMessage;
 };
 
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-
 // Educational system prompt
 const SYSTEM_PROMPT = `You are an AI education assistant designed to help students with their learning journey. Your primary functions include:
 
@@ -78,19 +75,6 @@ export default async function handler(
       return;
     }
 
-    // Check if API key is configured
-    if (!process.env.GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY environment variable is not set');
-      res.status(500).json({
-        message: {
-          role: 'assistant',
-          content: 'Sorry, the AI service is not properly configured. Please check the API key configuration.',
-          timestamp: new Date().toISOString(),
-        }
-      });
-      return;
-    }
-    
     // Initialize or retrieve conversation history
     if (!sessionStore.has(sessionId)) {
       sessionStore.set(sessionId, {
@@ -113,8 +97,27 @@ export default async function handler(
       session.conversationHistory = session.conversationHistory.slice(-20);
     }
 
+    // Check if API key is configured
+    if (!process.env.GEMINI_API_KEY) {
+      console.log('GEMINI_API_KEY environment variable is not set. Using rule-based fallback assistant.');
+      const fallbackResponse = generateFallbackResponse(message);
+      
+      session.conversationHistory.push({
+        role: 'assistant',
+        content: fallbackResponse
+      });
+
+      return res.status(200).json({
+        message: {
+          role: 'assistant',
+          content: fallbackResponse,
+          timestamp: new Date().toISOString(),
+        }
+      });
+    }
+
     try {
-      // Initialize Gemini AI model
+      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
       const model = genAI.getGenerativeModel({ model: "gemini-pro" });
 
       // Prepare conversation context
@@ -132,32 +135,28 @@ Please respond to the student's latest message as their AI education assistant. 
 
       console.log('Sending request to Gemini AI...');
       
-      // Generate response using Gemini AI
       const result = await model.generateContent(enhancedPrompt);
       const response = await result.response;
       const responseText = response.text();
 
       console.log('Received response from Gemini AI:', responseText.substring(0, 100) + '...');
 
-      // Add assistant response to conversation history
       session.conversationHistory.push({
         role: 'assistant',
         content: responseText
       });
 
-      // Create response object
-      const responseMessage: ChatMessage = {
-        role: 'assistant',
-        content: responseText,
-        timestamp: new Date().toISOString(),
-      };
-      
-      res.status(200).json({ message: responseMessage });
+      return res.status(200).json({
+        message: {
+          role: 'assistant',
+          content: responseText,
+          timestamp: new Date().toISOString(),
+        }
+      });
 
     } catch (geminiError) {
       console.error('Gemini AI API Error:', geminiError);
       
-      // Fallback response if Gemini API fails
       const fallbackResponse = generateFallbackResponse(message);
       
       session.conversationHistory.push({
@@ -165,18 +164,18 @@ Please respond to the student's latest message as their AI education assistant. 
         content: fallbackResponse
       });
 
-      const responseMessage: ChatMessage = {
-        role: 'assistant',
-        content: fallbackResponse,
-        timestamp: new Date().toISOString(),
-      };
-      
-      res.status(200).json({ message: responseMessage });
+      return res.status(200).json({
+        message: {
+          role: 'assistant',
+          content: fallbackResponse,
+          timestamp: new Date().toISOString(),
+        }
+      });
     }
 
   } catch (error) {
     console.error('Error handling chatbot message:', error);
-    res.status(500).json({
+    return res.status(500).json({
       message: {
         role: 'assistant',
         content: 'I apologize, but I encountered an error processing your request. Please try again.',
