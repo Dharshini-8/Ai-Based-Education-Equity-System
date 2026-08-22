@@ -9,20 +9,22 @@ export default function Home() {
     setIsLoaded(true);
     
     // Add scroll animation for cards
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('fade-in');
-        }
-      });
-    }, { threshold: 0.1 });
-    
-    const cards = document.querySelectorAll('.feature-card');
-    cards.forEach(card => observer.observe(card));
-    
-    return () => {
-      cards.forEach(card => observer.unobserve(card));
-    };
+    if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('fade-in');
+          }
+        });
+      }, { threshold: 0.1 });
+      
+      const cards = document.querySelectorAll('.feature-card');
+      cards.forEach(card => observer.observe(card));
+      
+      return () => {
+        cards.forEach(card => observer.unobserve(card));
+      };
+    }
   }, []);
 
   const courses = [
@@ -211,7 +213,7 @@ export default function Home() {
                 </a>
               </li>
               <li>
-                <a href="/internships.html" style={{ 
+                <a href="/internships" style={{ 
                   color: 'var(--gray-700)', 
                   textDecoration: 'none',
                   fontWeight: 500,
